@@ -1,0 +1,42 @@
+stages:
+  - infra
+
+variables:
+  VERSION: 1.0.${CI_PIPELINE_ID}
+  CHART_NAME: "momo-store"
+  CHART_PATH: "./momo-store-chart/"
+  RELEASE_NAME: "momo-store"
+  LOCAL_REPO_NAME: "praktikum"
+
+terraform-apply:
+  stage: infra
+  image: alpine/terragrunt:1.13.2
+  rules:
+    - changes:
+        - terraform/**
+        - .gitlab-ci.yml
+      when: always
+    - when: never
+  before_script:
+    # Скопируем файл конфиграции Terraform
+    - echo ${INFRA_TERRAFORM_CONFIG_BASE64} | base64 -d > ~/.terraformrc
+    # Установим и настроим cli Yandex Cloud
+    - apk add --no-cache curl
+    - curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash
+    - export PATH=$PATH:/root/yandex-cloud/bin
+    # Создаем временный файл config.yaml из переменной окружения
+    - yc config profile create default
+    - yc config set folder-id ${INFRA_YC_FOLDER_ID}
+    - yc config set cloud-id ${INFRA_YC_CLOUD_ID}
+    - yc config set token ${INFRA_YC_TOKEN}
+    - yc vpc network list
+  script:
+    - export AWS_ACCESS_KEY_ID=${INFRA_AWS_ACCESS_KEY_ID}
+    - export AWS_SECRET_ACCESS_KEY=${INFRA_AWS_SECRET_ACCESS_KEY}
+    - cd terraform
+    - terraform init
+    - terraform plan -var="yc_app_namespace=${INFRA_YC_APP_NAME}"
+    - terraform apply -auto-approve -var="yc_app_namespace=${INFRA_YC_APP_NAME}"
+    # - yc compute instance get $(terraform output -raw cluster_name)
+    # - yc managed-kubernetes cluster get-credentials "${INFRA_YC_APP_NAME}-k8s-cluster" --external
+  #   - some
