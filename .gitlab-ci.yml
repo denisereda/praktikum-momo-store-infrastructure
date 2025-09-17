@@ -82,6 +82,8 @@ cluster-prepare:
     - cat secret-docker-config.yaml
     - cat ~/.kube/config
     - kubectl get ns
+    - kubectl config current-context
+    - kubectl config view
     # - kubectl apply -f secret-docker-config.yaml  
     - echo ${SECRET_CERT} | base64 -d > secret-cert.yaml
     - kubectl apply -f secret-cert.yaml  
