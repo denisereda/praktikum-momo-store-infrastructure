@@ -79,6 +79,8 @@ cluster-prepare:
     - helm upgrade --install --namespace loki --create-namespace --set global.bucketname="denisereda-${YC_APP_NAME}-loki" --set-file global.serviceaccountawskeyvalue=sa-key.json loki ./loki/
     # Добавление секрета для стягивания docker-образов из registry и сертификатов
     - echo ${SECRET_DOCKER_CONFIG} | base64 -d > secret-docker-config.yaml
+    - cat secret-docker-config.yaml
+    - cat ~/.kube/config
     - kubectl apply -f secret-docker-config.yaml  
     - echo ${SECRET_CERT} | base64 -d > secret-cert.yaml
     - kubectl apply -f secret-cert.yaml  
