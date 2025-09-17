@@ -17,23 +17,11 @@ resource "yandex_iam_service_account_key" "k8s-sa-key" {
   key_algorithm      = "RSA_2048"
 }
 
-resource "yandex_resourcemanager_folder_iam_member" "k8s-editor" {
+resource "yandex_resourcemanager_folder_iam_member" "k8s-sa-role" {
   folder_id = var.yc_folder_id
   role      = "editor"
   member    = "serviceAccount:${yandex_iam_service_account.k8s-sa.id}"
 }
-
-# resource "yandex_resourcemanager_folder_iam_member" "k8s-admin" {
-#   folder_id = var.yc_folder_id
-#   role      = "admin"
-#   member    = "serviceAccount:${yandex_iam_service_account.k8s-sa.id}"
-# }
-
-# resource "yandex_resourcemanager_folder_iam_member" "vpc-user" {
-#   folder_id = var.yc_folder_id
-#   role      = "vpc.user"
-#   member    = "serviceAccount:${yandex_iam_service_account.k8s-sa.id}"
-# }
 
 # ----------------Группы безопасности для кластера k8s----------------
 resource "yandex_vpc_security_group" "k8s-sg" {
@@ -65,6 +53,14 @@ resource "yandex_vpc_security_group" "k8s-sg" {
     protocol       = "TCP"
     port           = 22
     description    = "SSH"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol       = "TCP"
+    from_port      = 30000
+    to_port        = 32767
+    description    = "HelthChecks"
     v4_cidr_blocks = ["0.0.0.0/0"]
   }
 

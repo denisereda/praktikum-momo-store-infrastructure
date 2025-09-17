@@ -8,7 +8,7 @@ variables:
   RELEASE_NAME: "momo-store"
   LOCAL_REPO_NAME: "praktikum"
 
-terraform-apply:
+cluster-init:
   stage: infra
   image: alpine/terragrunt:1.13.2
   rules:
@@ -38,3 +38,40 @@ terraform-apply:
     - terraform init
     - terraform plan -var="yc_app_namespace=${YC_APP_NAME}"
     - terraform apply -auto-approve -var="yc_app_namespace=${YC_APP_NAME}"
+
+cluster-prepare:
+  stage: infra
+  image: alpine/helm:latest
+  rules:
+    - changes:
+        - terraform/**
+        - .gitlab-ci.yml
+      when: always
+    - when: never
+  before_script:
+    # Установим и настроим cli Yandex Cloud
+    - apk add --no-cache curl
+    - curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash
+    - export PATH=$PATH:/root/yandex-cloud/bin
+    # Создаем временный файл config.yaml из переменной окружения
+    - yc config profile create default
+    - yc config set folder-id ${YC_FOLDER_ID}
+    - yc config set cloud-id ${YC_CLOUD_ID}
+    - yc config set token ${YC_TOKEN}
+    # Проверим связь с облаком
+    - yc vpc network list
+    # Получим kubeconfig для дальнейшей работы через kubectl и helm
+    - yc managed-kubernetes cluster get-credentials "${INFRA_YC_APP_NAME}-k8s-cluster" --external
+  script:
+    # Установим CRD VPA
+    - kubectl apply -f https://raw.githubusercontent.com/kubernetes/autoscaler/vpa-release-1.0/vertical-pod-autoscaler/deploy/vpa-v1-crd-gen.yaml
+    # Установим ingress-контроллер nginx
+    - helm pull oci://cr.yandex/yc-marketplace/yandex-cloud/ingress-nginx/chart/ingress-nginx --version 4.13.0 --untar
+    - helm install ingress-nginx ingress-nginx/ --namespace ingress-nginx --create-namespace --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-cloud-load-balancer-ip-version"=ipv4 --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-cloud-load-balancer-type"=external --set controller.service.annotations."service\.beta\.kubernetes\.io/yandex-cloud-load-balancer-address"=${STATIC_IP} --set controller.service.loadBalancerIP=${STATIC_IP} --set controller.service.externalTrafficPolicy=Local
+    # Установим и настроим loki
+    # Создадим статический ключ доступа для сервисного аккаунта в формате JSON
+    - yc iam access-key create --service-account-name=${YC_APP_NAME}-loki-sa --format=json > sa-key.json
+    - helm pull oci://cr.yandex/yc-marketplace/yandex-cloud/grafana/loki/chart/loki --version 1.2.0-7 --untar
+    - helm install --namespace loki --create-namespace --set global.bucketname="denisereda-${YC_APP_NAME}-loki" --set-file global.serviceaccountawskeyvalue=sa-key.json loki ./loki/
+  needs:
+    - cluster-init
