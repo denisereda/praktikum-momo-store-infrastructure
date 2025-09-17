@@ -78,9 +78,9 @@ cluster-prepare:
     - helm pull oci://cr.yandex/yc-marketplace/yandex-cloud/grafana/loki/chart/loki --version 1.2.0-7 --untar
     - helm upgrade --install --namespace loki --create-namespace --set global.bucketname="denisereda-${YC_APP_NAME}-loki" --set-file global.serviceaccountawskeyvalue=sa-key.json loki ./loki/
     # Добавление секрета для стягивания docker-образов из registry и сертификатов
-    - echo "${SECRET_DOCKER_CONFIG}" | base64 -d > secret-docker-config.yaml
+    - printf '%s' "${SECRET_DOCKER_CONFIG}" | base64 -d > secret-docker-config.yaml
     - kubectl apply -f secret-docker-config.yaml  
-    - echo "${SECRET_CERT}" | base64 -d > secret-cert.yaml
+    - printf '%s' "${SECRET_CERT}" | base64 -d > secret-cert.yaml
     - kubectl apply -f secret-cert.yaml  
     - rm secret-docker-config.yaml
     - rm secret-cert.yaml
