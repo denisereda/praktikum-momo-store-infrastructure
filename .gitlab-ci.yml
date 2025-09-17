@@ -81,10 +81,11 @@ cluster-prepare:
     - echo ${SECRET_DOCKER_CONFIG} | base64 -d > secret-docker-config.yaml
     - cat secret-docker-config.yaml
     - cat ~/.kube/config
-    - kubectl apply -f secret-docker-config.yaml  
+    - kubectl get ns
+    # - kubectl apply -f secret-docker-config.yaml  
     - echo ${SECRET_CERT} | base64 -d > secret-cert.yaml
     - kubectl apply -f secret-cert.yaml  
-    - rm secret-docker-config.yaml
-    - rm secret-cert.yaml
+    # - rm secret-docker-config.yaml
+    # - rm secret-cert.yaml
   needs:
     - cluster-init
