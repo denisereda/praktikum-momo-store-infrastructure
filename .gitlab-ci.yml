@@ -41,7 +41,7 @@ cluster-init:
 
 cluster-prepare:
   stage: infra
-  image: alpine/helm:latest
+  image: google/cloud-sdk:alpine
   rules:
     - changes:
         - terraform/**
