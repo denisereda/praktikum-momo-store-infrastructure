@@ -61,7 +61,7 @@ cluster-prepare:
     # Проверим связь с облаком
     - yc vpc network list
     # Получим kubeconfig для дальнейшей работы через kubectl и helm
-    - yc managed-kubernetes cluster get-credentials "${INFRA_YC_APP_NAME}-k8s-cluster" --external
+    - yc managed-kubernetes cluster get-credentials "${YC_APP_NAME}-k8s-cluster" --external
   script:
     # Установим CRD VPA
     - kubectl apply -f https://raw.githubusercontent.com/kubernetes/autoscaler/vpa-release-1.0/vertical-pod-autoscaler/deploy/vpa-v1-crd-gen.yaml
