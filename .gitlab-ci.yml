@@ -52,7 +52,7 @@ cluster-prepare:
     # Установим kubectl
     - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
     - chmod +x kubectl
-    - sudo mv kubectl /usr/local/bin/
+    - mv kubectl /usr/local/bin/
     # Установим и настроим cli Yandex Cloud
     - apk add --no-cache curl
     - curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash
