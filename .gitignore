@@ -21,6 +21,7 @@ vendor/
 *.env
 secrets.yaml
 terraform/secrets
+*secret*
 
 # Terraform "build" files
 terraform/.terraform.lock.hcl
