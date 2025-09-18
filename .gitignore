@@ -26,6 +26,7 @@ terraform/secrets
 # Terraform "build" files
 terraform/.terraform.lock.hcl
 terraform/.terraform/
+terraform.tfvars
 
 # Сертификаты
 cert/
