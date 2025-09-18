@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trickster-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: yc-network-hdd
+  resources:
+    requests:
+      storage: 15Gi
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trickster-conf
+  labels:
+    name: trickster-conf
+
+data:
+  trickster.conf: |-
+    [frontend]
+    listen_port = 8480
+    tls_listener = false
+    connections_limit = 0
+    [logging]
+    log_level = "info"
+
+    [caching]
+    cache_type = "filesystem"
+    filesystem_path = "/tmp/trickster"
+
+    [proxy]
+    origin = "default"
+
+    [origins.default]
+    origin_type = "prometheus"
+    origin_url = "http://my-prom-prometheus-server:80"
+    is_default = true
+
+    [metrics]
+    listen_port = 8481
+    listen_address = ""
+
+    [health]
+    listen_port = 8481
+    listen_address = ""
+
+    [telemetry]
+    prometheus_metrics = false
+
+    [logging.profiler]
+    enabled = false
+    port = 6060
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trickster
+  labels:
+    app: trickster
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: trickster
+  template:
+    metadata:
+      labels:
+        app: trickster
+    spec:
+      containers:
+        - name: trickster
+          image: tricksterproxy/trickster:1.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - -config
+            - /etc/trickster/trickster.conf
+          ports:
+            - name: http
+              containerPort: 8480
+              protocol: TCP
+            - name: metrics
+              containerPort: 8481
+              protocol: TCP
+          volumeMounts:
+            - name: config-volume
+              mountPath: /etc/trickster
+              readOnly: true
+            - name: cache-volume
+              mountPath: /tmp/trickster
+          env:
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+      volumes:
+        - name: config-volume
+          configMap:
+            name: trickster-conf
+            items:
+              - key: trickster.conf
+                path: trickster.conf
+        - name: cache-volume
+          persistentVolumeClaim:
+            claimName: trickster-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8481"
+    prometheus.io/path: "/metrics"
+  name: trickster
+spec:
+  ports:
+    - name: http
+      port: 8480
+      targetPort: http
+    - name: metrics
+      port: 8481
+      targetPort: metrics
+  selector:
+    app: trickster
