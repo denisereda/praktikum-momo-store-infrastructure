@@ -116,7 +116,6 @@ resource "yandex_kubernetes_cluster" "k8s-cluster" {
   node_service_account_id = yandex_iam_service_account.k8s-sa.id
 
   release_channel = "REGULAR" # Стабильный канал обновлений
-  # network_policy_provider = "CALICO"
   
   kms_provider {
     key_id = yandex_kms_symmetric_key.k8s-key.id
