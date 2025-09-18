@@ -17,9 +17,9 @@ resource "yandex_iam_service_account_key" "k8s-sa-key" {
   key_algorithm      = "RSA_2048"
 }
 
-resource "yandex_resourcemanager_folder_iam_member" "k8s-sa-role" {
+resource "yandex_resourcemanager_folder_iam_member" "k8s-sa-role-admin" {
   folder_id = var.yc_folder_id
-  role      = "editor"
+  role      = "admin"
   member    = "serviceAccount:${yandex_iam_service_account.k8s-sa.id}"
 }
 
@@ -39,6 +39,13 @@ resource "yandex_vpc_security_group" "k8s-sg" {
     protocol       = "TCP"
     port           = 443
     description    = "HTTPS"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    protocol       = "TCP"
+    port           = 10250
+    description    = "Проверка сертификатов через веб-хук cert-manager"
     v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
@@ -154,7 +161,7 @@ resource "yandex_kubernetes_node_group" "nodes" {
 
   scale_policy {
     fixed_scale {
-      size = 1 # Одна нода для учебных задач
+      size = 2 # Одна нода для учебных задач
     }
   }
 

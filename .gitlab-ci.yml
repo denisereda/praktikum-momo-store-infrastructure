@@ -77,13 +77,15 @@ cluster-prepare:
     - yc iam access-key create --service-account-name=${YC_APP_NAME}-loki-sa --format=json > sa-key.json
     - helm pull oci://cr.yandex/yc-marketplace/yandex-cloud/grafana/loki/chart/loki --version 1.2.0-7 --untar
     - helm upgrade --install --namespace loki --create-namespace --set global.bucketname="denisereda-${YC_APP_NAME}-loki" --set-file global.serviceaccountawskeyvalue=sa-key.json loki ./loki/
+    # Установим и настроим prometheus
+    - helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+    - helm repo update
+    - helm install my-prom prometheus-community/prometheus
+    - kubectl apply -f prometheus/trickster.yaml
+    # Установим и настроим grafana
+    - kubectl apply -f grafana/grafana.yaml
     # Добавление секрета для стягивания docker-образов из registry и сертификатов
     - echo ${SECRET_DOCKER_CONFIG} | base64 -d > secret-docker-config.yaml
-    # - cat secret-docker-config.yaml
-    # - cat ~/.kube/config
-    # - kubectl get ns
-    # - kubectl config current-context
-    # - kubectl config view
     - kubectl apply -f secret-docker-config.yaml -n default  
     - echo ${SECRET_CERT} | base64 -d > secret-cert.yaml
     - kubectl apply -f secret-cert.yaml -n default
