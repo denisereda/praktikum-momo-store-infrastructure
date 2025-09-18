@@ -1,5 +1,4 @@
 terraform {
-  # Описание бэкенда хранения состояния
   backend "s3" {
     endpoints = {
       s3 = "https://storage.yandexcloud.net"

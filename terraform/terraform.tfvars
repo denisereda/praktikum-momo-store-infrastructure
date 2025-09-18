@@ -1,1 +1,0 @@
-yc_token = "y0__xDsobzIBRjB3RMgmvadrhSO4Fx23y2p2EA6PYEya3zi3eBHpg"
